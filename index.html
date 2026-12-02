@@ -1,0 +1,735 @@
+<title>Dispenser G071 Block Diagram</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: drafting-sheet page. Header, findings, block diagram, flow schematic with mode selector, pin map, NTC, firmware rules. */
+:root{
+  --bg:#f2f5f8; --panel:#ffffff; --ink:#13202c; --muted:#5a6b7b; --line:#c9d3dd; --soft:#e6ecf2;
+  --cold:#1d6fd6; --amb:#0b8f80; --hot:#d4480d; --drain:#9a7400; --ref:#a8307a; --on:#16a34a; --warn:#b45309; --warnbg:#fdf0dc;
+  --mcu:#0f3a5f; --mcutext:#ffffff;
+  --sans:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e151c; --panel:#16202a; --ink:#e4ebf2; --muted:#93a3b3; --line:#2e3d4b; --soft:#1d2a36;
+  --cold:#5aa2ff; --amb:#2fc9b6; --hot:#ff7a45; --drain:#d9aa2b; --ref:#e06bb3; --on:#4ade80; --warn:#f0a050; --warnbg:#2c2111;
+  --mcu:#1c4f7c; --mcutext:#ffffff; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e151c; --panel:#16202a; --ink:#e4ebf2; --muted:#93a3b3; --line:#2e3d4b; --soft:#1d2a36;
+  --cold:#5aa2ff; --amb:#2fc9b6; --hot:#ff7a45; --drain:#d9aa2b; --ref:#e06bb3; --on:#4ade80; --warn:#f0a050; --warnbg:#2c2111;
+  --mcu:#1c4f7c; --mcutext:#ffffff; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;
+  padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.15;margin:0;font-weight:600;text-wrap:balance}
+h2{font-size:1.25rem;margin:0 0 4px;font-weight:600;text-wrap:balance}
+h3{font-size:.95rem;margin:0 0 6px;font-weight:600}
+p{margin:0}
+.sub{color:var(--muted);max-width:68ch}
+.lbl{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+section{display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+.scroll{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.scroll svg{display:block;min-width:900px;width:100%;height:auto}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--soft);vertical-align:top}
+th{font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500;white-space:nowrap;background:var(--panel)}
+td.m,.m{font-family:var(--mono);font-size:.8rem}
+tr.grp td{background:var(--soft);font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tbl{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.tbl table{min-width:720px}
+.chg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.chg .panel{display:flex;flex-direction:column;gap:6px}
+.tag{display:inline-block;font-family:var(--mono);font-size:.68rem;padding:1px 7px;border-radius:3px;background:var(--soft);color:var(--muted);letter-spacing:.04em;text-transform:uppercase;width:max-content}
+.tag.fix{background:var(--warnbg);color:var(--warn)}
+.note{background:var(--warnbg);color:var(--ink);border:1px solid var(--warn);border-radius:6px;padding:12px 14px;font-size:.9rem}
+/* svg */
+svg text{font-family:var(--mono);fill:var(--ink)}
+.t-m{fill:var(--muted)!important}
+.box{fill:var(--panel);stroke:var(--line);stroke-width:1.4}
+.mcu{fill:var(--mcu);stroke:var(--mcu)}
+.mcu-t{fill:var(--mcutext)!important}
+.sub-b{fill:rgba(255,255,255,.1);stroke:rgba(255,255,255,.45);stroke-width:1}
+.wire{fill:none;stroke:var(--muted);stroke-width:1.6}
+.wire.in{stroke:var(--cold)} .wire.out{stroke:var(--hot)} .wire.bus{stroke:var(--amb);stroke-dasharray:5 4}
+.mains{fill:none;stroke:var(--hot);stroke-width:2.2}
+/* flow */
+.pipe{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:.28}
+.pipe.c{stroke:var(--cold)} .pipe.a{stroke:var(--amb)} .pipe.h{stroke:var(--hot)} .pipe.d{stroke:var(--drain)} .pipe.r{stroke:var(--ref)}
+.pipe.on{opacity:1;stroke-dasharray:9 7;animation:flow 0.7s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion:reduce){.pipe.on{animation:none}}
+.comp .sym{fill:var(--panel);stroke:var(--muted);stroke-width:1.6}
+.comp.on .sym,.comp.demo .sym{fill:var(--on);stroke:var(--on)}
+.pipe.demo{opacity:1;stroke-dasharray:9 7;animation:flow 0.7s linear infinite}
+#touch{cursor:pointer;touch-action:none}
+.blink{animation:blinkT 1s ease-in-out infinite}@keyframes blinkT{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.blink{animation:none}}
+.rw{fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.rw.live{stroke:var(--hot);opacity:.45}.rw.ctl.on{stroke:var(--cold);stroke-dasharray:9 7;animation:flow .7s linear infinite}
+.rw.ac.on{stroke:var(--hot);opacity:1;stroke-dasharray:9 7;animation:flow .7s linear infinite}
+.rpin{cursor:pointer}.rpin:hover .box,.rpin:focus .box{stroke:var(--cold)}
+.spin{animation:spinR .5s linear infinite}@keyframes spinR{to{transform:rotate(360deg)}}
+.vib{animation:vibR .12s linear infinite}@keyframes vibR{50%{transform:translateX(1.6px)}}
+.ntcHit{cursor:help}.ntcHit:focus{outline:none}#spr{transition:transform .15s;transform-origin:200px 656px}
+.comp text{font-size:11px}
+.comp.on text.pin{fill:var(--on);font-weight:500}
+.mvv{cursor:pointer}.mvv:hover .sym,.mvv:focus .sym{stroke:var(--cold)}.mvv.mvopen .sym{fill:var(--on);stroke:var(--on)}.mvv.mvopen text.pin{fill:var(--on);font-weight:500}
+.tank{fill:var(--panel);stroke:var(--ink);stroke-width:1.8}
+.baf{fill:#e0b400;opacity:.8}
+.mode{display:flex;flex-wrap:wrap;gap:8px}
+.mode button{font:inherit;font-size:.86rem;padding:7px 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:5px;cursor:pointer}
+.mode button[aria-pressed="true"]{background:var(--mcu);color:#fff;border-color:var(--mcu)}
+.mode button:focus-visible{outline:2px solid var(--cold);outline-offset:2px}
+.flowgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
+@media(max-width:820px){.flowgrid{grid-template-columns:minmax(0,1fr)}}
+.pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;margin-top:8px}
+.pin{border:1px solid var(--line);border-radius:4px;padding:4px 8px;font-family:var(--mono);font-size:.74rem;display:flex;justify-content:space-between;gap:6px}
+.pin b{font-weight:500;color:var(--muted)}
+.pin.hi{border-color:var(--on)} .pin.hi b{color:var(--on)}
+ol{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:6px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+code{font-family:var(--mono);font-size:.82rem;background:var(--soft);padding:1px 5px;border-radius:3px}
+pre{margin:0;background:var(--soft);padding:10px 12px;border-radius:5px;overflow-x:auto;font-family:var(--mono);font-size:.8rem}
+.simgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.ctl{display:flex;flex-direction:column;gap:6px;font-size:.86rem}
+.ctl label{display:flex;gap:8px;align-items:center}
+.ctl input[type=range]{width:100%}
+.ctl button,.wbtn{font:inherit;font-size:.84rem;padding:6px 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:5px;cursor:pointer;width:max-content}
+.ctl button[aria-pressed="true"]{background:var(--mcu);color:#fff;border-color:var(--mcu)}
+.rd{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-family:var(--mono);font-size:.8rem}
+.rd b{font-weight:500;color:var(--muted)}
+.bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;background:var(--cold);transition:width .3s}
+.fault{color:var(--hot);font-weight:600}
+.v-ok{color:var(--on);font-weight:600} .v-bad{color:var(--hot);font-weight:600} .v-w{color:var(--warn);font-weight:600}
+.wtbl input{font:inherit;font-family:var(--mono);font-size:.8rem;width:90px;padding:3px 6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;text-transform:uppercase}
+.chk{display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.chk label{display:flex;gap:8px;align-items:flex-start}
+</style>
+
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:8px">
+  <span class="lbl">Water dispenser · STM32 NUCLEO-G071RB</span>
+  <h1>Dispenser controller block diagram</h1>
+  <p class="sub">Every block below comes from your water purifier circuit drawing. Anything in the old GPIO spec that the drawing does not contain was removed. The thermoblock NTC is left out because it is built into the thermoblock.</p>
+</header>
+
+<section>
+  <div><h2>Cross-check: circuit drawing vs GPIO spec vs G071RB</h2>
+  <p class="sub">The circuit drawing wins wherever the spec disagrees with it.</p></div>
+  <div class="chg">
+    <div class="panel"><span class="tag fix">Changed</span><h3>Pumps: 3 in spec, 1 in circuit</h3><p>Only the hot feed pump (5 L tank to thermoblock) is driven by the MCU. The drain pump is removed: the drain tank is emptied through a manual valve. Cold and ambient water leave through solenoid valves only. PUMP_COLD, PUMP_AMB and PUMP_DRAIN are gone.</p></div>
+    <div class="panel"><span class="tag fix">Changed</span><h3>Solenoid valves: 4 in spec, 7 in circuit</h3><p>Inlet, cold outlet, ambient outlet, hot outlet, thermoblock return, cold-tank drain and thermoblock-side drain. All are normally closed.</p></div>
+    <div class="panel"><span class="tag fix">Changed</span><h3>NTC: 1 sensor on the MCU</h3><p>The drawing shows NTCs on the 5 L tank and on the cold tank. The thermoblock NTC is built in, so only the cold tank NTC (V-Guard NTC VICTO DG, 10 kΩ, β 3977) uses an ADC pin.</p></div>
+    <div class="panel"><span class="tag fix">Changed</span><h3>Float switches</h3><p>FS1 sits at the top of the 20 L tank and controls the inlet valve. FS2 sits in the drain tank. It warns when the tank is full, because there is no drain pump to empty it. The spec called FS2 a lower tank level.</p></div>
+    <div class="panel"><span class="tag fix">Chip limit</span><h3>I²C buses: 3 in spec, 2 on the chip</h3><p>The G071RB has only I2C1 and I2C2. All three VL53L0X sensors share I2C1. Each XSHUT pin is released in turn at boot, and each sensor gets its own address (0x30, 0x31, 0x32).</p></div>
+    <div class="panel"><span class="tag fix">Chip limit</span><h3>Touch key: not available</h3><p>The G071 datasheet lists no touch-sensing controller, and the circuit has no touch key. Touch, Cmod, display backlight and the two external LEDs are dropped. The on-board LD4 (PA5) shows faults.</p></div>
+    <div class="panel"><span class="tag">Matches</span><h3>Compressor, fan, heater</h3><p>Compressor relay K1 and heater relay K4 plus zero-cross SSR1 are driven by the MCU. The condenser fan has no GPIO: it is wired in parallel with the compressor, so it runs whenever K1 is on. Heating needs K4 and SSR1 both on.</p></div>
+    <div class="panel"><span class="tag">Matches</span><h3>Three dispensers</h3><p>COLD, AMB and HOT each get one VL53L0X cup sensor with its own INT and XSHUT line.</p></div>
+  </div>
+  <div class="note"><b>Please confirm two readings of the drawing.</b> (1) The orange line from the thermoblock outlet through the right-hand valve back to the 5 L tank is treated as a recirculation/purge return. (2) V6 drains the cold tank. V7 and the manual valve MV1 sit in parallel on the thermoblock side and drain to the drain tank. The overflow pipe goes straight to the drain tank with no valve. The drain tank outlet has manual valve MV2. If either works differently, only the flow schematic changes, not the pin count.</div>
+</section>
+
+<section>
+  <div><h2>System block diagram</h2><p class="sub">Inputs on the left, the Nucleo in the middle, drivers and loads on the right. Scroll sideways on a phone.</p></div>
+  <div class="scroll">
+<svg viewBox="0 0 1000 690" role="img" aria-label="Block diagram: sensors to STM32 NUCLEO-G071RB to drivers and loads">
+<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="context-stroke"/></marker></defs>
+<text x="20" y="22" class="t-m" font-size="11">SENSORS (INPUTS)</text>
+<text x="640" y="22" class="t-m" font-size="11">DRIVERS</text>
+<text x="830" y="22" class="t-m" font-size="11">LOADS</text>
+
+<!-- inputs -->
+<g><rect class="box" x="20" y="36" width="210" height="64" rx="4"/><text x="32" y="56" font-size="12" font-weight="500">NTC1 cold tank</text><text x="32" y="72" class="t-m" font-size="10.5">10k β3977 + 10k pull-up</text><text x="32" y="88" class="t-m" font-size="10.5">1k + 100 nF filter</text></g>
+<g><rect class="box" x="20" y="116" width="210" height="50" rx="4"/><text x="32" y="137" font-size="12" font-weight="500">FS1 float · 20 L top</text><text x="32" y="153" class="t-m" font-size="10.5">NC reed, pull-up</text></g>
+<g><rect class="box" x="20" y="182" width="210" height="50" rx="4"/><text x="32" y="203" font-size="12" font-weight="500">FS2 float · drain tank</text><text x="32" y="219" class="t-m" font-size="10.5">NC reed, pull-up</text></g>
+<g><rect class="box" x="20" y="262" width="210" height="62" rx="4"/><text x="32" y="282" font-size="12" font-weight="500">ToF1 VL53L0X · COLD</text><text x="32" y="298" class="t-m" font-size="10.5">cup detect, 4.7k I²C pull-ups</text><text x="32" y="314" class="t-m" font-size="10.5">INT + XSHUT (10k pull-up)</text></g>
+<g><rect class="box" x="20" y="340" width="210" height="62" rx="4"/><text x="32" y="360" font-size="12" font-weight="500">ToF2 VL53L0X · AMB</text><text x="32" y="376" class="t-m" font-size="10.5">cup detect</text><text x="32" y="392" class="t-m" font-size="10.5">INT + XSHUT (10k pull-up)</text></g>
+<g><rect class="box" x="20" y="418" width="210" height="62" rx="4"/><text x="32" y="438" font-size="12" font-weight="500">ToF3 VL53L0X · HOT</text><text x="32" y="454" class="t-m" font-size="10.5">cup detect</text><text x="32" y="470" class="t-m" font-size="10.5">INT + XSHUT (10k pull-up)</text></g>
+<g><rect class="box" x="20" y="520" width="210" height="62" rx="4" style="stroke-dasharray:5 4"/><text x="32" y="541" font-size="12" font-weight="500">Nucleo on-board</text><text x="32" y="557" class="t-m" font-size="10.5">ST-LINK (SWD) · RESET</text><text x="32" y="573" class="t-m" font-size="10.5">LD4 green LED = fault (PA5)</text></g>
+
+<g><rect class="box" x="20" y="600" width="210" height="50" rx="4"/><text x="32" y="621" font-size="12" font-weight="500">Touch spring · child lock</text><text x="32" y="637" class="t-m" font-size="10.5">touch module, hold 10 s</text></g>
+<path class="wire in" marker-end="url(#ar)" d="M230,625 H410"/><text x="268" y="619" font-size="10.5">PB5 · GPIO in</text>
+<!-- I2C bus bar -->
+<path class="wire bus" d="M230,312 H244 M230,390 H244 M230,468 H244 M244,312 V468"/>
+<path class="wire in" marker-end="url(#ar)" d="M230,68 H410"/><text x="268" y="62" font-size="10.5">PA0 · ADC_IN0</text>
+<path class="wire in" marker-end="url(#ar)" d="M230,141 H410"/><text x="268" y="135" font-size="10.5">PB3 · EXTI3</text>
+<path class="wire in" marker-end="url(#ar)" d="M230,207 H410"/><text x="268" y="201" font-size="10.5">PB4 · EXTI4</text>
+<path class="wire in" marker-end="url(#ar)" d="M230,282 H410"/><text x="258" y="277" font-size="10">INT PB0 · XSHUT PC0</text>
+<path class="wire in" marker-end="url(#ar)" d="M230,360 H410"/><text x="258" y="355" font-size="10">INT PB1 · XSHUT PC1</text>
+<path class="wire in" marker-end="url(#ar)" d="M230,438 H410"/><text x="258" y="433" font-size="10">INT PB2 · XSHUT PC2</text>
+<path class="wire bus" marker-end="url(#ar)" d="M244,390 H410"/><text x="258" y="385" font-size="10" style="fill:var(--amb)">I²C1 bus · PB8 SCL · PB9 SDA</text>
+<path class="wire" d="M230,551 H410"/>
+
+<!-- MCU -->
+<rect class="mcu" x="410" y="36" width="220" height="620" rx="6"/>
+<text class="mcu-t" x="520" y="62" text-anchor="middle" font-size="13" font-weight="500">STM32 NUCLEO-G071RB</text>
+<text class="mcu-t" x="520" y="78" text-anchor="middle" font-size="10.5" opacity=".8">Cortex-M0+ · 64 MHz · 128 KB / 36 KB · 3.3 V</text>
+<g class="mcu-t"><rect class="sub-b" x="424" y="96" width="192" height="52" rx="3"/><text class="mcu-t" x="434" y="115" font-size="11.5" font-weight="500">ADC1 · 12-bit</text><text class="mcu-t" x="434" y="132" font-size="10.5" opacity=".85">IN0 (PA0) · 16× oversample</text></g>
+<g><rect class="sub-b" x="424" y="158" width="192" height="52" rx="3"/><text class="mcu-t" x="434" y="177" font-size="11.5" font-weight="500">EXTI · 5 lines</text><text class="mcu-t" x="434" y="194" font-size="10.5" opacity=".85">0,1,2 ToF INT · 3,4 floats</text></g>
+<g><rect class="sub-b" x="424" y="220" width="192" height="52" rx="3"/><text class="mcu-t" x="434" y="239" font-size="11.5" font-weight="500">I2C1 · 100 kHz</text><text class="mcu-t" x="434" y="256" font-size="10.5" opacity=".85">PB8 SCL · PB9 SDA · AF6</text></g>
+<g><rect class="sub-b" x="424" y="282" width="192" height="52" rx="3"/><text class="mcu-t" x="434" y="301" font-size="11.5" font-weight="500">GPIO inputs/outputs</text><text class="mcu-t" x="434" y="318" font-size="10.5" opacity=".85">XSHUT ×3 · loads ×11 · LD4</text></g>
+<g><rect class="sub-b" x="424" y="344" width="192" height="52" rx="3"/><text class="mcu-t" x="434" y="363" font-size="11.5" font-weight="500">SysTick · 1 ms</text><text class="mcu-t" x="434" y="380" font-size="10.5" opacity=".85">timebase for all timing</text></g>
+<g><rect class="sub-b" x="424" y="406" width="192" height="52" rx="3"/><text class="mcu-t" x="434" y="425" font-size="11.5" font-weight="500">IWDG · about 1 s</text><text class="mcu-t" x="434" y="442" font-size="10.5" opacity=".85">hang = reset, loads off</text></g>
+<g><rect class="sub-b" x="424" y="468" width="192" height="52" rx="3"/><text class="mcu-t" x="434" y="487" font-size="11.5" font-weight="500">SWD · PA13 / PA14</text><text class="mcu-t" x="434" y="504" font-size="10.5" opacity=".85">via on-board ST-LINK</text></g>
+<g><rect class="sub-b" x="424" y="530" width="192" height="112" rx="3"/><text class="mcu-t" x="434" y="549" font-size="11.5" font-weight="500">Control logic</text>
+<text class="mcu-t" x="434" y="567" font-size="10.5" opacity=".85">fill · dispense · hot loop</text><text class="mcu-t" x="434" y="582" font-size="10.5" opacity=".85">cooling hysteresis</text><text class="mcu-t" x="434" y="597" font-size="10.5" opacity=".85">heater interlock · drain</text><text class="mcu-t" x="434" y="612" font-size="10.5" opacity=".85">dry-run · fault</text></g>
+
+<!-- outputs -->
+<path class="wire out" marker-end="url(#ar)" d="M630,100 H650"/>
+<path class="wire out" marker-end="url(#ar)" d="M630,310 H650"/>
+<path class="wire out" marker-end="url(#ar)" d="M630,430 H650"/>
+<path class="wire out" marker-end="url(#ar)" d="M630,560 H650"/>
+<text x="634" y="92" class="t-m" font-size="9.5">PC4–PC10</text>
+<text x="634" y="302" class="t-m" font-size="9.5">PC11</text>
+<text x="634" y="422" class="t-m" font-size="9.5">PB6</text>
+<text x="634" y="552" class="t-m" font-size="9.5">PB12,PB13</text>
+
+<g><rect class="box" x="650" y="36" width="150" height="204" rx="4"/><text x="660" y="58" font-size="12" font-weight="500">7× N-MOSFET</text><text x="660" y="75" class="t-m" font-size="10.5">gate pull-down 10k</text><text x="660" y="91" class="t-m" font-size="10.5">flyback diode</text><text x="660" y="107" class="t-m" font-size="10.5">12 V supply</text>
+<text x="660" y="135" font-size="10.5">PC4 V1  PC5 V2</text><text x="660" y="151" font-size="10.5">PC6 V3  PC7 V4</text><text x="660" y="167" font-size="10.5">PC8 V5  PC9 V6</text><text x="660" y="183" font-size="10.5">PC10 V7</text></g>
+<rect class="box" x="830" y="36" width="150" height="204" rx="4"/>
+<path class="wire out" marker-end="url(#ar)" d="M800,138 H830"/>
+<text x="840" y="58" font-size="12" font-weight="500">Solenoid valves</text><text x="840" y="75" class="t-m" font-size="10.5">normally closed</text>
+<text x="840" y="100" font-size="10.5">V1 inlet</text><text x="840" y="115" font-size="10.5">V2 cold out</text><text x="840" y="130" font-size="10.5">V3 amb out</text><text x="840" y="145" font-size="10.5">V4 hot out</text><text x="840" y="160" font-size="10.5">V5 thermoblock return</text><text x="840" y="175" font-size="10.5">V6 cold-tank drain</text><text x="840" y="190" font-size="10.5">V7 thermoblock drain</text>
+
+<g><rect class="box" x="650" y="262" width="150" height="76" rx="4"/><text x="660" y="284" font-size="12" font-weight="500">1× N-MOSFET</text><text x="660" y="301" class="t-m" font-size="10.5">flyback diode · 12 V</text><text x="660" y="321" font-size="10.5">PC11 hot pump</text></g>
+<path class="wire out" marker-end="url(#ar)" d="M800,300 H830"/>
+<g><rect class="box" x="830" y="262" width="150" height="76" rx="4"/><text x="840" y="284" font-size="12" font-weight="500">Pump</text><text x="840" y="304" font-size="10.5">P_HOT  5 L → thermoblock</text><text x="840" y="320" class="t-m" font-size="10.5">drain tank: manual valve</text></g>
+
+<g><rect class="box" x="650" y="368" width="150" height="124" rx="4"/><text x="660" y="390" font-size="12" font-weight="500">1× N-MOSFET</text><text x="660" y="407" class="t-m" font-size="10.5">drives relay coil</text><text x="660" y="431" font-size="10.5">PB6 K1 compressor</text><text x="660" y="447" class="t-m" font-size="10.5">fan: no GPIO</text></g>
+<path class="mains" marker-end="url(#ar)" d="M800,430 H830"/>
+<g><rect class="box" x="830" y="368" width="150" height="124" rx="4"/><text x="840" y="390" font-size="12" font-weight="500">Refrigeration</text><text x="840" y="410" class="t-m" font-size="10.5">230 VAC</text><text x="840" y="432" font-size="10.5">K1 16 A → compressor</text><text x="840" y="448" font-size="10.5">cond. fan in parallel</text><text x="840" y="470" class="t-m" font-size="10.5">NTC1 sets on/off</text></g>
+
+<g><rect class="box" x="650" y="520" width="150" height="124" rx="4"/><text x="660" y="542" font-size="12" font-weight="500">2× N-MOSFET</text><text x="660" y="559" class="t-m" font-size="10.5">relay + SSR input</text><text x="660" y="583" font-size="10.5">PB12 K4 relay</text><text x="660" y="599" font-size="10.5">PB13 SSR1</text><text x="660" y="620" class="t-m" font-size="10.5">heat only if both ON</text></g>
+<path class="mains" marker-end="url(#ar)" d="M800,582 H830"/>
+<g><rect class="box" x="830" y="520" width="150" height="124" rx="4"/><text x="840" y="542" font-size="12" font-weight="500">Thermoblock</text><text x="840" y="562" class="t-m" font-size="10.5">1.5 kW · 230 VAC</text><text x="840" y="584" font-size="10.5">K4 = safety cut-off</text><text x="840" y="600" font-size="10.5">SSR1 = zero-cross</text><text x="840" y="620" class="t-m" font-size="10.5">built-in NTC (not wired)</text></g>
+</svg>
+  </div>
+</section>
+
+<section>
+  <div><h2>How it works: water and control flow</h2>
+  <p class="sub">Choose a mode. Active pipes animate, active parts turn green, and the table shows which output pins go HIGH. Hover or tab to the two NTC symbols to see their state.</p></div>
+  <div class="mode" id="modes" role="group" aria-label="Operating mode"></div>
+  <label class="sub" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0">Cold tank temperature for the NTC graphic <input type="range" id="tmpDemo" min="0" max="40" step="0.5" value="14" style="flex:0 1 220px"> <b id="tdV" class="m">14.0 °C</b></label>
+  <div class="panel" id="simPanel" hidden>
+    <h3>Live simulation: the control rules running on virtual hardware</h3>
+    <p class="sub" style="font-size:.84rem;margin-bottom:10px">Change the inputs below. The simulated firmware reacts the way the Nucleo should: valves, pumps, relays and the schematic above follow. Times are sped up. This tests the logic of this design, not your real wiring (use the wiring checker for that).</p>
+    <div class="simgrid">
+      <div class="ctl"><span class="lbl">Cups (ToF sensors)</span>
+        <label for="d0">COLD cup, ToF1 distance: <b id="d0v">300 mm</b></label><input type="range" id="d0" min="40" max="300" value="300">
+        <label for="d1">AMB cup, ToF2 distance: <b id="d1v">300 mm</b></label><input type="range" id="d1" min="40" max="300" value="300">
+        <label for="d2">HOT cup, ToF3 distance: <b id="d2v">300 mm</b></label><input type="range" id="d2" min="40" max="300" value="300">
+        <span class="sub" style="font-size:.78rem">Drag a cup in the schematic or use the sliders. A cup counts as present at 150 mm or closer (tune).</span>
+        <span hidden><input type="checkbox" id="cup0"><input type="checkbox" id="cup1"><input type="checkbox" id="cup2"></span>
+        <label><input type="checkbox" id="touch"> Hold touch spring (child lock)</label></div>
+      <div class="ctl"><span class="lbl">Tank and sensor</span>
+        <label for="lvlIn">Tank water level</label><input type="range" id="lvlIn" min="0" max="100" value="60">
+        <label for="tmpIn">Cold tank temperature</label><input type="range" id="tmpIn" min="0" max="40" value="14">
+        <label><input type="checkbox" id="ntcF"> NTC wire broken (ADC reads 4095)</label></div>
+      <div class="ctl"><span class="lbl">Service and reset</span>
+        <button type="button" id="bPre" aria-pressed="false">Force hot loop (service)</button>
+        <button type="button" id="bFl" aria-pressed="false">Service flush</button>
+        <button type="button" id="bMv" aria-pressed="false">Open MV2 (drain tank)</button>
+        <button type="button" id="bRst">Reset simulation</button></div>
+      <div class="ctl"><span class="lbl">Simulated readings</span>
+        <div class="rd" id="rd"></div></div>
+    </div>
+  </div>
+  <div class="scroll">
+<svg id="flow" viewBox="0 0 900 670" role="img" aria-label="Water circuit with controlled parts"></svg>
+  </div>
+  <div class="flowgrid">
+    <div class="panel"><h3 id="mTitle"></h3><ol id="mSteps"></ol></div>
+    <div class="panel"><h3>Output pins in this mode</h3><div class="pins" id="pinGrid"></div><p class="sub" style="margin-top:8px;font-size:.82rem">All 11 load outputs are LOW at reset. Each MOSFET gate also has a 10 kΩ pull-down, so loads stay off while the MCU boots.</p></div>
+  </div>
+  <div class="panel" style="display:flex;flex-wrap:wrap;gap:16px;font-size:.84rem">
+    <span><b style="color:var(--cold)">━</b> purified / cold water</span><span><b style="color:var(--amb)">━</b> ambient water</span><span><b style="color:var(--hot)">━</b> hot water</span><span><b style="color:var(--drain)">━</b> drain / overflow</span><span><b style="color:var(--ref)">━</b> refrigerant</span>
+  </div>
+</section>
+
+<section>
+  <div><h2>Relays required</h2><p class="sub"><b>2 relays + 1 SSR.</b> Valves and the pump are 12 V DC loads switched by N-MOSFETs, so they need no relay.</p></div>
+  <div class="mode" id="rlyBtns" role="group" aria-label="Relay controls" style="margin-bottom:10px">
+    <button type="button" data-r="pb6" aria-pressed="false">PB6 · K1 compressor</button>
+    <button type="button" data-r="pb12" aria-pressed="false">PB12 · K4 relay</button>
+    <button type="button" data-r="pb13" aria-pressed="false">PB13 · SSR1</button>
+    <button type="button" id="rSeq">▶ Heat start sequence</button>
+    <button type="button" id="rOff">All off</button></div>
+  <div class="scroll"><svg viewBox="0 0 900 400" role="img" aria-label="Interactive relay and SSR wiring: pins, MOSFETs, relay coils, contacts and loads"><path id="wA1" class="rw ctl" d="M100,75 H130"/><path id="wA2" class="rw ctl" d="M240,75 H270"/><path id="inA" class="rw ac live" d="M395,92 V138"/><path id="oA" class="rw ac" d="M465,92 H520"/><path id="oA1" class="rw ac" d="M520,92 V50 H560"/><path id="oA2" class="rw ac" d="M520,92 V102 H560"/><path id="wB1" class="rw ctl" d="M100,225 H130"/><path id="wB2" class="rw ctl" d="M240,225 H270"/><path id="inB" class="rw ac live" d="M395,242 V288"/><path id="oB" class="rw ac" d="M465,242 H560"/><path id="oB2" class="rw ac" d="M680,235 H730"/><path id="wC1" class="rw ctl" d="M100,335 H130"/><path id="wC2" class="rw ctl" d="M240,335 H620 V278"/><text x="404" y="152" class="t-m" font-size="10">230 V LIVE in</text><text x="404" y="302" class="t-m" font-size="10">230 V LIVE in</text><text x="300" y="327" class="t-m" font-size="10">SSR input 3–32 V DC</text><g class="rpin" id="pin6" tabindex="0" role="button" aria-label="PB6 output, click to toggle"><rect class="box" x="20" y="50" width="80" height="50" rx="4"/><text x="60" y="71" text-anchor="middle" font-size="12" font-weight="500">PB6</text><text id="pbV6" x="60" y="88" text-anchor="middle" font-size="10.5" class="t-m">LOW</text></g><rect class="box" x="130" y="50" width="110" height="50" rx="4"/><text x="185" y="71" text-anchor="middle" font-size="11.5" font-weight="500">N-MOSFET</text><text id="mfA" x="185" y="88" text-anchor="middle" font-size="10" class="t-m">gate LOW · off</text><rect id="rA" class="box" x="270" y="30" width="220" height="90" rx="4"/><text x="282" y="48" font-size="11.5" font-weight="500">RELAY K1 · 16 A</text><polyline id="coilA" points="285.0,80.0 288.1,71.0 294.4,89.0 300.6,71.0 306.9,89.0 313.1,71.0 319.4,89.0 325.6,71.0 331.9,89.0 335.0,80.0" fill="none" stroke="var(--muted)" stroke-width="2.4" stroke-linejoin="round"/><text id="cA" x="285" y="108" font-size="10" class="t-m">coil OFF</text><path d="M338,80 L392,90" stroke="var(--muted)" stroke-dasharray="3 3" fill="none"/><circle cx="395" cy="92" r="3" fill="var(--ink)"/><circle cx="465" cy="92" r="3" fill="var(--ink)"/><line id="bladeA" x1="395" y1="92" x2="455" y2="68" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><text x="410" y="112" font-size="9.5" class="t-m">contact</text><rect class="box" x="560" y="28" width="170" height="44" rx="4"/><g id="compI"><circle cx="585" cy="50" r="13" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="585" y="55" text-anchor="middle" font-size="13" font-weight="600">C</text></g><text x="607" y="47" font-size="11.5" font-weight="500">Compressor</text><text id="tComp" x="607" y="62" font-size="10" class="t-m">stopped</text><rect class="box" x="560" y="80" width="170" height="44" rx="4"/><g id="fanI" style="transform-box:fill-box;transform-origin:center"><ellipse cx="585" cy="102" rx="3.5" ry="12" fill="var(--muted)"/><ellipse cx="585" cy="102" rx="12" ry="3.5" fill="var(--muted)"/></g><circle cx="585" cy="102" r="2.5" fill="var(--ink)"/><text x="607" y="99" font-size="11.5" font-weight="500">Condenser fan</text><text id="tFan" x="607" y="114" font-size="10" class="t-m">stopped · no GPIO</text><g class="rpin" id="pin12" tabindex="0" role="button" aria-label="PB12 output, click to toggle"><rect class="box" x="20" y="200" width="80" height="50" rx="4"/><text x="60" y="221" text-anchor="middle" font-size="12" font-weight="500">PB12</text><text id="pbV12" x="60" y="238" text-anchor="middle" font-size="10.5" class="t-m">LOW</text></g><rect class="box" x="130" y="200" width="110" height="50" rx="4"/><text x="185" y="221" text-anchor="middle" font-size="11.5" font-weight="500">N-MOSFET</text><text id="mfB" x="185" y="238" text-anchor="middle" font-size="10" class="t-m">gate LOW · off</text><rect id="rB" class="box" x="270" y="180" width="220" height="90" rx="4"/><text x="282" y="198" font-size="11.5" font-weight="500">RELAY K4 · 10 A</text><polyline id="coilB" points="285.0,230.0 288.1,221.0 294.4,239.0 300.6,221.0 306.9,239.0 313.1,221.0 319.4,239.0 325.6,221.0 331.9,239.0 335.0,230.0" fill="none" stroke="var(--muted)" stroke-width="2.4" stroke-linejoin="round"/><text id="cB" x="285" y="258" font-size="10" class="t-m">coil OFF</text><path d="M338,230 L392,240" stroke="var(--muted)" stroke-dasharray="3 3" fill="none"/><circle cx="395" cy="242" r="3" fill="var(--ink)"/><circle cx="465" cy="242" r="3" fill="var(--ink)"/><line id="bladeB" x1="395" y1="242" x2="455" y2="218" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><text x="410" y="262" font-size="9.5" class="t-m">contact</text><rect id="rS" class="box" x="560" y="195" width="120" height="80" rx="4"/><text x="570" y="213" font-size="11.5" font-weight="500">SSR1 · 40DA</text><text x="570" y="227" font-size="9.5" class="t-m">zero-cross</text><circle id="ledS" cx="662" cy="208" r="5" fill="var(--soft)" stroke="var(--muted)"/><circle cx="585" cy="254" r="3" fill="var(--ink)"/><circle cx="655" cy="254" r="3" fill="var(--ink)"/><line id="bladeS" x1="585" y1="254" x2="645" y2="238" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><rect class="box" x="730" y="195" width="150" height="80" rx="4"/><rect id="thR" x="730" y="195" width="150" height="80" rx="4" fill="var(--hot)" opacity="0"/><polyline id="zigT" points="745.0,225.0 751.0,215.0 763.0,235.0 775.0,215.0 787.0,235.0 799.0,215.0 811.0,235.0 823.0,215.0 835.0,235.0 847.0,215.0 859.0,235.0 865.0,225.0" fill="none" stroke="var(--muted)" stroke-width="2.4" stroke-linejoin="round"/><text x="805" y="252" text-anchor="middle" font-size="11.5" font-weight="500">Thermoblock</text><text id="tTh" x="805" y="267" text-anchor="middle" font-size="10" class="t-m">off · 1.5 kW</text><g class="rpin" id="pin13" tabindex="0" role="button" aria-label="PB13 output, click to toggle"><rect class="box" x="20" y="310" width="80" height="50" rx="4"/><text x="60" y="331" text-anchor="middle" font-size="12" font-weight="500">PB13</text><text id="pbV13" x="60" y="348" text-anchor="middle" font-size="10.5" class="t-m">LOW</text></g><rect class="box" x="130" y="310" width="110" height="50" rx="4"/><text x="185" y="331" text-anchor="middle" font-size="11.5" font-weight="500">N-MOSFET</text><text id="mfC" x="185" y="348" text-anchor="middle" font-size="10" class="t-m">gate LOW · off</text><text x="20" y="385" font-size="11" class="t-m">Blue = DC control. Orange = 230 V AC. Moving dashes = current flowing. Click a pin box to toggle it.</text></svg></div>
+  <div class="panel" id="rlyTxt" style="margin-top:10px" aria-live="polite"></div>
+  <div class="tbl" style="margin-top:12px"><table><thead><tr><th>Part</th><th>Pin</th><th>Switches</th><th>Rating</th><th>Needed</th></tr></thead><tbody>
+  <tr><td class="m">K1 relay</td><td class="m">PB6</td><td>Compressor and condenser fan together</td><td>16 A contact, 12 V coil (assumed)</td><td>1</td></tr>
+  <tr><td class="m">K4 relay</td><td class="m">PB12</td><td>Thermoblock live, safety cut-off</td><td>10 A contact or more (1.5 kW is about 6.5 A)</td><td>1</td></tr>
+  <tr><td class="m">SSR1</td><td class="m">PB13</td><td>Thermoblock heater, in series with K4</td><td>SSR-40DA, zero-cross, 3–32 V DC input</td><td>1</td></tr>
+  <tr><td class="m">V1–V7, P_HOT</td><td class="m">PC4–PC11</td><td>12 V solenoid valves and pump</td><td>N-MOSFET + flyback diode</td><td>0 relays</td></tr>
+  </tbody></table></div>
+</section>
+
+<section>
+  <div><h2>Pin map for CubeMX</h2><p class="sub">24 pins used, plus SWD. PA2/PA3 (ST-LINK serial), PA5 (LD4) and PC13 (user button) are Nucleo-reserved; only PA5 is used. Check each pin against the Morpho header table in UM2324 before wiring.</p></div>
+  <div class="tbl"><table>
+    <thead><tr><th>ID</th><th>Signal</th><th>Connected part</th><th>MCU pin</th><th>CubeMX mode</th><th>Notes</th></tr></thead>
+    <tbody id="pinTable"></tbody>
+  </table></div>
+</section>
+
+<section>
+  <div><h2>Wiring checker</h2><p class="sub">Type the Nucleo pin each part is wired to right now. The page marks every wire that differs from this design and says which one to move. It also flags a pin used twice and pins the Nucleo reserves.</p></div>
+  <div class="tbl wtbl"><table><thead><tr><th>Signal</th><th>Part</th><th>Your pin</th><th>Result</th></tr></thead><tbody id="wBody"></tbody></table></div>
+  <div class="panel"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>Parts to check on the bench</h3><span class="m" id="wSum"></span></div>
+    <div class="chk" id="hwChk"></div></div>
+</section>
+
+<section>
+  <div><h2>Cold tank NTC (V-Guard NTC VICTO DG)</h2><p class="sub">10 kΩ ±5 % at 25 °C, β(25/85) = 3977 K ±2 %, range 0–120 °C. Wiring: 3.3 V → 10 kΩ → PA0 node → NTC → GND. A 1 kΩ series resistor and 100 nF capacitor filter the ADC pin. Values below are computed from the datasheet nominal resistances.</p></div>
+  <div class="grid" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px" id="ntcGrid">
+    <div class="tbl"><table><thead><tr><th>°C</th><th>R nominal (kΩ)</th><th>ADC count</th><th>β-formula °C</th></tr></thead><tbody id="ntcTable"></tbody></table></div>
+    <div class="panel" style="display:flex;flex-direction:column;gap:10px">
+      <h3>Conversion in firmware</h3>
+<pre>R   = 10000 * adc / (4095 - adc)
+T_K = 1 / (1/298.15 + ln(R/10000) / 3977)
+T_C = T_K - 273.15</pre>
+      <p class="sub" style="font-size:.86rem">The β formula drifts from the datasheet table by up to about 1 °C away from 25 °C (see last column). For tighter control use the table with linear interpolation. Average 16 ADC samples taken every 10–100 ms. Treat a reading near 0 or 4095 as a sensor fault.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div><h2>Control rules to implement</h2><p class="sub">Numbers marked “tune” are starting values, not from your documents.</p></div>
+  <div class="rules">
+    <div class="panel"><h3>Tank fill</h3><p>FS1 not full → open V1. The 40 L and 20 L sections fill first. When FS1 reads full, keep V1 open for a top-up time so water also rises through the non-return valve into the 5 L tank (tune; the overflow pipe takes any extra). Then close V1. Debounce floats 50 ms. If V1 stays open longer than a set time, close it and raise a fault (tune: 10 min).</p></div>
+    <div class="panel"><h3>Dispense</h3><p>Cup detected (ToF INT, then confirm by reading distance) → open that outlet valve. Cup removed → close it. Hot: if the thermoblock is not yet hot, the hot loop runs first; then K4 on, SSR1, P_HOT and V4. On stop, reverse the order.</p></div>
+    <div class="panel"><h3>Child lock (hot water)</h3><p>Hot water is locked at power-on. Hold the touch spring (PB5) for 10 s to unlock. When a cup appears at ToF3, V4 may open. When the cup is removed, the lock sets again by itself. If no cup appears within 10 s after unlocking, it relocks anyway.</p></div>
+    <div class="panel"><h3>Cooling</h3><p>NTC1 above the upper limit → K1 on (the condenser fan runs with it, no GPIO). At the lower limit → K1 off. Compressor minimum off time (tune: 3 min).</p></div>
+    <div class="panel"><h3>Drain</h3><p>No drain pump. FS2 shows full → block all dispensing and blink LD4 until the drain tank is emptied through its manual valve and FS2 clears. V6 and V7 open only on a service command, and only while FS2 is not full.</p></div>
+    <div class="panel"><h3>Safety</h3><p>IWDG about 1 s. Heater never on without water: P_HOT must run and FS1 must show water. NTC fault, I²C timeout or FS2 stuck full turns off K1, K4, SSR1 and the hot pump, and blinks LD4.</p></div>
+    <div class="panel"><h3>ToF start-up</h3><p>Drive all three XSHUT low. Release XSHUT1, wait 1.2 ms, set its address to 0x30. Repeat for sensor 2 (0x31) and 3 (0x32). Set 2.8 V I/O mode at init, as in your spec.</p></div>
+  </div>
+  <p class="sub">Float polarity assumed: NC reed open reads HIGH means float up (tank full). Confirm on the real switch and flip the logic if it is the other way.</p>
+</section>
+
+</div>
+
+<script>
+/* ---------- data ---------- */
+const PINS=[
+ ['grp','Inputs'],
+ ['S01','NTC_COLD','NTC1 cold tank','PA0','ADC1_IN0, analog','12-bit, 16× oversample; 1 kΩ + 100 nF filter'],
+ ['S06','FS1','Float 1, 20 L tank top','PB3','GPIO_EXTI3, pull-up, both edges','Software debounce 50 ms'],
+ ['S07','FS2','Float 2, drain tank','PB4','GPIO_EXTI4, pull-up, both edges','Drain tank full warning; debounce 50 ms'],
+ ['S10','DSP1_INT','ToF1 cold','PB0','GPIO_EXTI0, falling edge','10 kΩ external pull-up'],
+ ['S14','DSP2_INT','ToF2 ambient','PB1','GPIO_EXTI1, falling edge','10 kΩ external pull-up'],
+ ['S18','DSP3_INT','ToF3 hot','PB2','GPIO_EXTI2, falling edge','10 kΩ external pull-up'],
+ ['S19','TOUCH_LOCK','Touch spring (child lock)','PB5','GPIO input, pull-down','Touch module output; hold 10 s to unlock hot water'],
+ ['grp','I²C1 (shared by three VL53L0X)'],
+ ['S09','I2C1_SCL','ToF 1–3','PB8','I2C1_SCL, AF6, open-drain','100 kHz, 4.7 kΩ pull-up, Arduino D15'],
+ ['S08','I2C1_SDA','ToF 1–3','PB9','I2C1_SDA, AF6, open-drain','100 kHz, 4.7 kΩ pull-up, Arduino D14'],
+ ['S11','DSP1_XSHUT','ToF1 reset','PC0','GPIO output, push-pull','10 kΩ pull-up; address 0x30 after boot'],
+ ['S15','DSP2_XSHUT','ToF2 reset','PC1','GPIO output, push-pull','address 0x31 after boot'],
+ ['S19','DSP3_XSHUT','ToF3 reset','PC2','GPIO output, push-pull','address 0x32 after boot'],
+ ['grp','Water valves (12 V, N-MOSFET, flyback diode)'],
+ ['—','V1_INLET','Inlet valve from purifier','PC4','GPIO output, push-pull, low','Controlled by FS1'],
+ ['—','V2_COLD','Cold outlet valve','PC5','GPIO output, push-pull, low',''],
+ ['—','V3_AMB','Ambient outlet valve','PC6','GPIO output, push-pull, low',''],
+ ['—','V4_HOT','Hot outlet valve','PC7','GPIO output, push-pull, low',''],
+ ['—','V5_TB_RET','Thermoblock return to 5 L tank','PC8','GPIO output, push-pull, low','Recirculation / purge'],
+ ['—','V6_COLD_DRN','Cold tank drain valve','PC9','GPIO output, push-pull, low','Service flush; MV3 manual valve in parallel'],
+ ['—','V7_TANK_DRN','Thermoblock-side drain valve','PC10','GPIO output, push-pull, low','Service drain; MV1 manual valve in parallel'],
+ ['grp','Pump (12 V, N-MOSFET, flyback diode)'],
+ ['S05','PUMP_HOT','Hot feed pump, 5 L tank to thermoblock','PC11','GPIO output, push-pull, low','Never run dry'],
+ ['grp','230 VAC loads (N-MOSFET to relay / SSR input)'],
+ ['S26','K1_COMP','Compressor relay K1, 16 A','PB6','GPIO output, push-pull, low','Min off time'],
+ ['S28','K4_HTR','Heater safety relay K4','PB12','GPIO output, push-pull, low','Switch on before SSR1'],
+ ['S29','SSR_HTR','Heater SSR1, zero-cross, 1.5 kW','PB13','GPIO output, push-pull, low','Switch off before K4'],
+ ['grp','Nucleo board and system'],
+ ['S30/31','LED_FLT','On-board LD4 (green)','PA5','GPIO output','Fault blink 0.5–2 Hz'],
+ ['S33/34','SWD','On-board ST-LINK','PA13 / PA14','SYS_SWDIO / SYS_SWCLK','No other load'],
+ ['SYS1','SysTick','1 ms tick','—','Timebase: SysTick',''],
+ ['SYS2','IWDG','Watchdog','—','IWDG, about 1 s','Refresh from main loop only']
+];
+const tb=document.getElementById('pinTable');
+PINS.forEach(r=>{const tr=document.createElement('tr');
+  if(r[0]==='grp'){tr.className='grp';const td=document.createElement('td');td.colSpan=6;td.textContent=r[1];tr.appendChild(td)}
+  else r.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===0||i===1||i===3)td.className='m';tr.appendChild(td)});
+  tb.appendChild(tr)});
+
+/* NTC table */
+const NT=[[0,32.775],[10,19.940],[20,12.500],[25,10.000],[30,8.050],[40,5.320],[50,3.600],[60,2.488],[70,1.754],[80,1.260]];
+const nb=document.getElementById('ntcTable');
+NT.forEach(([t,r])=>{const adc=Math.round(4095*r/(r+10));const R=10000*adc/(4095-adc);
+  const tc=1/(1/298.15+Math.log(R/10000)/3977)-273.15;
+  const tr=document.createElement('tr');[t,r.toFixed(3),adc,tc.toFixed(1)].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;td.className='m';tr.appendChild(td)});nb.appendChild(tr)});
+if(matchMedia('(max-width:820px)').matches)document.getElementById('ntcGrid').style.gridTemplateColumns='minmax(0,1fr)';
+
+/* ---------- flow schematic ---------- */
+const NS='http://www.w3.org/2000/svg';
+const PIPES=[
+ ['in','c','M140,55 H190'],['inlet','c','M210,55 H225 V120 H280 V190'],['chk','a','M480,240 V125 H400 V100'],['ovf','d','M460,205 H885 V565 H830'],['ovfb','d','M830,565 H660'],
+ ['hfeed','h','M430,70 H504 M536,70 H600'],['hout','h','M680,105 V321'],['hout2','h','M680,339 V398'],
+ ['ret','h','M720,55 H765 M785,55 H800 V15 H380 V30'],
+ ['amb','a','M460,240 H600 V321'],['amb2','a','M600,339 V398'],
+ ['cold','c','M460,420 H480 V300 H520 V321'],['cold2','c','M520,339 V398'],
+ ['tray','d','M560,478 V520'],
+ ['v6','d','M360,490 V516 M360,534 V565'],['v6b','d','M360,565 H540'],['mv3','d','M300,490 V516 M300,534 V565 H360'],
+ ['tbd','d','M712,105 V135 H830'],['v7','d','M760,135 V421 M760,439 V565'],['mv1','d','M830,135 V421 M830,439 V565'],
+ ['dpump','d','M600,580 V606 M600,624 V645'],
+ ['rA','r','M90,478 V360'],['rB','r','M120,340 H158 M182,340 H240 V390 H262'],['rC','r','M352,390 V450 H150 V500 H112']
+];
+const COMPS=[ // id,type,x,y,label,pin
+ ['v1','valve',200,55,'V1','PC4',0,-16],['v2','valve',520,330,'V2','PC5',-30,4],['v3','valve',600,330,'V3','PC6',-30,4],['v4','valve',680,330,'V4','PC7',-30,4],
+ ['v5','valve',775,55,'V5','PC8',-16,-14],['v6','valve',360,525,'V6','PC9',-60,4],['v7','valve',760,430,'V7','PC10',14,4],
+ ['php','pump',520,70,'P_HOT','PC11',-24,-22]
+];
+const MODES={
+ idle:{n:'Idle',on:[],steps:['All outputs LOW. Valves are normally closed, so nothing flows.','The loop runs: SysTick 1 ms, ADC sampling of NTC1, float debounce, IWDG refresh.'],hi:[]},
+ fill:{n:'Fill tank',on:['v1','fs1','in','inlet','chk'],steps:['FS1 not full → firmware drives PC4 HIGH and V1 opens.','Purified water enters the tank. It fills the 40 L cold section first, then the 20 L ambient section above it.','When the 20 L section is full (FS1), water also rises through the non-return valve into the 5 L hot tank. Only then does the 5 L tank level move.','5 L tank full → PC4 LOW, V1 closes. Extra water leaves through the overflow pipe. If it never fills within the time-out, close V1 and raise a fault.'],hi:['PC4']},
+ cold:{n:'Cold dispense',on:['tof1','v2','cold','cold2','cup1','ntc'],steps:['Cup enters the ToF1 range → INT PB0 falls → firmware reads the distance to confirm.','PC5 HIGH, V2 opens, cold water flows from the 40 L section into the cup.','Cup removed or time limit reached → PC5 LOW, V2 closes. Spill goes to the tray and the drain tank.'],hi:['PC5']},
+ amb:{n:'Ambient dispense',on:['tof2','v3','amb','amb2','cup2'],steps:['Cup enters the ToF2 range → INT PB1 falls → distance confirmed.','PC6 HIGH, V3 opens, water flows from the 20 L section.','Cup removed or time limit reached → PC6 LOW.'],hi:['PC6']},
+ hot:{n:'Hot dispense',on:['tof3','php','htr','v4','hfeed','hout','hout2','cup3','fs1'],steps:['Child lock must be unlocked: hold the touch spring (PB5) for 10 s. Cup enters the ToF3 range → INT PB2 falls → distance confirmed. FS1 must show water.','PB12 HIGH (K4 closes), then PB13 HIGH (SSR1 heats), then PC11 HIGH (P_HOT pumps), then PC7 HIGH (V4 opens).','Stop in reverse order: V4 closed, pump off, SSR1 off, K4 off.'],hi:['PC7','PC11','PB12','PB13']},
+ prime:{n:'Hot loop (automatic preheat)',on:['php','htr','v5','hfeed','ret','fs1'],steps:['Starts automatically at power-on, after each hot dispense and after a long idle. No button is pressed. V4 stays closed and P_HOT pumps 5 L tank water through the thermoblock.','V5 opens so the water returns to the 5 L tank. This warms the tank and pushes out trapped air.','Time-limited, because the thermoblock NTC is not read by the MCU. Stop heater and pump together.'],hi:['PC8','PC11','PB12','PB13']},
+ unlock:{n:'Child lock (touch spring)',on:['touch','tof3','cup3'],steps:['Locked: V4 never opens, even with a cup at ToF3.','Hold the touch spring (PB5 HIGH) for 10 s → unlocked.','A cup appears at ToF3 → hot water may dispense. The cup is removed → the lock sets again by itself.','No cup within 10 s of unlocking → relock.'],hi:[]},
+ cool:{n:'Cooling cycle',on:['comp','fan','rA','rB','rC','ntc','evap'],steps:['NTC1 reads above the upper limit and the minimum off time has passed.','PB6 HIGH starts the compressor (K1). The condenser fan is wired in parallel, so it starts with it. No separate GPIO.','Refrigerant: compressor → condenser → capillary tube → evaporator coil in the cold tank → back.','NTC1 reaches the lower limit → PB6 LOW; compressor and fan stop together.'],hi:['PB6']},
+ drain:{n:'Drain tank full',on:['fs2','tray','dpump','ovf'],steps:['Dispensing drips and overflow collect in the drain tank through the tray and the overflow pipe.','FS2 reads full → firmware stops all dispensing and blinks LD4. No output pin changes.','The operator opens manual valve MV2 on the drain line. FS2 clears → dispensing is allowed again.'],hi:[]},
+ flush:{n:'Service flush',on:['v6','v7','fs2','dpump'],steps:['Service command only, and only while FS2 is not full. V6 (cold tank drain) and V7 (thermoblock-side drain) open into the drain tank.','MV1 is the manual valve in parallel with V7 on the thermoblock side. The overflow pipe runs straight to the drain tank with no valve. MV2 empties the drain tank by hand.','Close V6 and V7 when the tank is empty, on time-out, or as soon as FS2 reads full.'],hi:['PC9','PC10']}
+};
+const ALLOUT=['PC4','PC5','PC6','PC7','PC8','PC9','PC10','PC11','PB6','PB12','PB13'];
+const NAME={PC4:'V1',PC5:'V2',PC6:'V3',PC7:'V4',PC8:'V5',PC9:'V6',PC10:'V7',PC11:'P_HOT',PB6:'K1',PB12:'K4',PB13:'SSR1'};
+const svg=document.getElementById('flow');
+function el(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
+function g(id,cls){const e=el('g',{id,class:cls||'comp'});svg.appendChild(e);return e}
+// tank and static drawing
+svg.appendChild(el('rect',{class:'box',x:20,y:25,width:120,height:60,rx:4}));
+svg.appendChild(el('text',{x:80,y:52,'text-anchor':'middle','font-size':12,'font-weight':500},'PURIFIER'));
+svg.appendChild(el('text',{x:80,y:68,'text-anchor':'middle','font-size':10.5,class:'t-m'},'water in'));
+svg.appendChild(el('rect',{class:'tank',x:330,y:30,width:100,height:70,rx:4}));
+svg.appendChild(el('text',{x:380,y:60,'text-anchor':'middle','font-size':11.5},'5 L HOT'));
+svg.appendChild(el('text',{x:380,y:76,'text-anchor':'middle','font-size':11.5},'TANK'));
+svg.appendChild(el('rect',{class:'tank',x:250,y:190,width:210,height:300,rx:6}));
+svg.appendChild(el('rect',{class:'baf',x:250,y:284,width:210,height:10}));
+let curMode='';const MVS={mv1:false,mv2:false,mv3:false},ML={c:1,h:1,d:.4};
+const WL={};
+[['c',251.5,207.5,3],['a',251.5,207.5,3],['h',331.5,97.5,3]].forEach(([k,x])=>{WL[k]=el('rect',{x,width:k==='h'?97:207,y:0,height:0,fill:'var(--cold)',opacity:.38});svg.appendChild(WL[k])});
+function setLv(c,a,h){c=Math.max(0,Math.min(1,c));a=Math.max(0,Math.min(1,a));h=Math.max(0,Math.min(1,h));
+  WL.c.setAttribute('y',490-196*c);WL.c.setAttribute('height',196*c);
+  WL.a.setAttribute('y',284-94*a);WL.a.setAttribute('height',94*a);
+  WL.h.setAttribute('y',100-70*h);WL.h.setAttribute('height',70*h)}
+setLv(1,1,1);
+svg.appendChild(el('text',{x:355,y:262,'text-anchor':'middle','font-size':12,'font-weight':500},'20 L AMBIENT'));
+svg.appendChild(el('text',{x:330,y:318,'text-anchor':'middle','font-size':12,'font-weight':500},'40 L COLD'));
+// pipes
+PIPES.forEach(([id,c,d])=>svg.appendChild(el('path',{id:'p_'+id,class:'pipe '+c,d})));
+// refrigeration static
+const evap=el('g',{id:'evap',class:'comp'});evap.appendChild(el('polyline',{class:'sym',points:'262,390 280,368 298,412 316,368 334,412 352,390',fill:'none','stroke-width':2}));svg.appendChild(evap);
+const cp=el('g',{id:'comp',class:'comp'});cp.appendChild(el('circle',{class:'sym',cx:90,cy:500,r:22}));cp.appendChild(el('text',{x:90,y:504,'text-anchor':'middle',class:'pin'},'K1'));cp.appendChild(el('text',{x:90,y:540,'text-anchor':'middle',class:'pin'},'COMP · PB6'));svg.appendChild(cp);
+const cd=el('g',{id:'condenser',class:'comp'});cd.appendChild(el('rect',{class:'box',x:60,y:320,width:60,height:40,rx:3}));cd.appendChild(el('text',{x:90,y:344,'text-anchor':'middle'},'COND'));svg.appendChild(cd);
+const fn=el('g',{id:'fan',class:'comp'});fn.appendChild(el('circle',{class:'sym',cx:90,cy:285,r:18}));fn.appendChild(el('text',{x:90,y:289,'text-anchor':'middle',class:'pin'},'M'));fn.appendChild(el('text',{x:90,y:254,'text-anchor':'middle',class:'pin'},'FAN · with K1'));svg.appendChild(fn);
+const cap=el('g',{class:'comp'});cap.appendChild(el('polygon',{class:'sym',points:'158,332 182,348 182,332 158,348'}));cap.appendChild(el('text',{x:170,y:322,'text-anchor':'middle',class:'t-m'},'capillary'));svg.appendChild(cap);
+svg.appendChild(el('text',{x:30,y:600,class:'t-m','font-size':10.5},'compressor loop'));
+{const tc=el('g',{id:'touch',class:'comp',tabindex:0,role:'button','aria-label':'Touch spring: press and hold 10 seconds to unlock hot water'});let pts=[];for(let i=0;i<=8;i++)pts.push((i%2?188:212)+','+(654-i*7));
+tc.appendChild(el('rect',{x:176,y:596,width:48,height:64,fill:'transparent'}));
+tc.appendChild(el('polyline',{id:'spr',class:'sym',points:pts.join(' '),fill:'none','stroke-width':2}));
+tc.appendChild(el('line',{x1:180,y1:656,x2:220,y2:656,stroke:'var(--muted)','stroke-width':2}));
+tc.appendChild(el('text',{x:236,y:614,class:'pin'},'TOUCH SPRING · PB5 · press and hold'));
+tc.appendChild(el('text',{x:236,y:630,class:'pin',id:'lockTxt'},'LOCKED · hold 10 s'));
+tc.appendChild(el('rect',{x:236,y:638,width:150,height:7,rx:2,fill:'var(--soft)',stroke:'var(--line)'}));
+tc.appendChild(el('rect',{id:'lockBar',x:236,y:638,width:0,height:7,rx:2,fill:'var(--cold)'}));
+tc.appendChild(el('rect',{id:'lockBody',x:146,y:640,width:20,height:14,rx:2,fill:'var(--muted)'}));
+tc.appendChild(el('path',{id:'lockSh',d:'M150,640 V633 a6,6 0 0 1 12,0 V640',fill:'none',stroke:'var(--muted)','stroke-width':2.2}));
+svg.appendChild(tc)}
+function setLock(u){const t=svg.querySelector('#lockTxt');if(t)t.textContent='child lock: '+(u?'UNLOCKED':'LOCKED')}
+// thermoblock
+const th=el('g',{id:'htr',class:'comp'});th.appendChild(el('rect',{class:'sym',x:600,y:45,width:120,height:78,rx:4}));
+th.appendChild(el('rect',{x:608,y:106,width:22,height:10,rx:2,fill:'none',stroke:'currentColor','stroke-width':1.4,style:'color:var(--muted)'}));th.appendChild(el('text',{x:636,y:115,class:'pin','font-size':9.5},'built-in NTC'));
+th.appendChild(el('text',{x:660,y:68,'text-anchor':'middle','font-weight':500},'THERMOBLOCK'));th.appendChild(el('text',{x:660,y:84,'text-anchor':'middle',class:'pin'},'1.5 kW'));th.appendChild(el('text',{x:660,y:98,'text-anchor':'middle',class:'pin'},'K4 PB12 · SSR PB13'));svg.appendChild(th);
+// float switches, ntc
+function floatSym(id,x,y,label,pin,anchor){const f=el('g',{id,class:'comp'});f.appendChild(el('circle',{class:'sym',cx:x,cy:y,r:8}));f.appendChild(el('text',{x:x+(anchor==='l'?-14:14),y:y+4,'text-anchor':anchor==='l'?'end':'start',class:'pin'},label+' · '+pin));svg.appendChild(f)}
+floatSym('fs1',440,206,'FS1','PB3','l');
+floatSym('fs2',558,548,'FS2','PB4','r');
+const nt=el('g',{id:'ntc',class:'comp'});nt.appendChild(el('rect',{class:'sym',x:420,y:462,width:28,height:16,rx:3}));nt.appendChild(el('text',{x:416,y:475,'text-anchor':'end',class:'pin'},'NTC1 · PA0'));svg.appendChild(nt);
+// non-return valve symbol
+svg.appendChild(el('polygon',{points:'474,182 486,182 480,170',fill:'var(--panel)',stroke:'var(--muted)','stroke-width':1.5}));
+svg.appendChild(el('text',{x:492,y:180,class:'t-m','font-size':10},'non-return (from ambient line)'));
+svg.appendChild(el('text',{x:500,y:198,class:'t-m','font-size':10},'overflow pipe (20 L and 5 L) → drain tank'));
+// drain tank, tray, cups
+svg.appendChild(el('rect',{class:'tank',x:540,y:520,width:120,height:60,rx:4}));
+const DW=el('rect',{x:541.5,width:117,y:580,height:0,fill:'var(--drain)',opacity:.4});svg.appendChild(DW);
+function setDW(d){d=Math.max(0,Math.min(1,d));DW.setAttribute('y',579-58*d);DW.setAttribute('height',58*d)}
+setDW(ML.d);
+svg.appendChild(el('text',{x:640,y:575,'text-anchor':'end','font-size':11.5},'DRAIN TANK'));
+svg.appendChild(el('rect',{x:490,y:470,width:220,height:8,fill:'var(--muted)',opacity:.5,rx:2}));
+svg.appendChild(el('text',{x:700,y:493,'text-anchor':'end',class:'t-m','font-size':10},'tray'));
+[[520,'COLD','var(--cold)',1],[600,'AMB','var(--amb)',2],[680,'HOT','var(--hot)',3]].forEach(([x,l,c,i])=>{
+  const cg=el('g',{id:'cup'+i,class:'comp',style:'cursor:grab;touch-action:none'});cg.appendChild(el('polygon',{class:'sym',points:`${x-20},405 ${x+20},405 ${x+15},440 ${x-15},440`}));svg.appendChild(cg);
+  {let y0=0,d0=0,on=false;const sy=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse()).y};
+  cg.addEventListener('pointerdown',e=>{on=true;y0=sy(e);d0=+$('d'+(i-1)).value;cg.setPointerCapture(e.pointerId);cg.style.cursor='grabbing';e.preventDefault()});
+  cg.addEventListener('pointermove',e=>{if(!on)return;$('d'+(i-1)).value=Math.max(40,Math.min(300,d0+(sy(e)-y0)*260/42));cupApply(i-1)});
+  const up=()=>{on=false;cg.style.cursor='grab'};cg.addEventListener('pointerup',up);cg.addEventListener('pointercancel',up)}
+  svg.appendChild(el('text',{x,y:458,'text-anchor':'middle','font-size':11,fill:c,style:'fill:'+c,'font-weight':500},l));
+  const t=el('g',{id:'tof'+i,class:'comp'});t.appendChild(el('rect',{class:'sym',x:x+16,y:362,width:36,height:22,rx:3}));
+  t.appendChild(el('text',{x:x+34,y:377,'text-anchor':'middle',class:'pin'},'T'+i));
+  t.appendChild(el('text',{x:x+34,y:357,'text-anchor':'middle',class:'t-m','font-size':9.5},'INT PB'+(i-1)));t.appendChild(el('path',{d:`M${x+26},384 L${x+8},406`,fill:'none',stroke:'var(--muted)','stroke-width':1.3,'stroke-dasharray':'3 3'}));svg.appendChild(t)});
+// overflow connectors
+[[830,430,'MV1'],[600,615,'MV2'],[300,525,'MV3']].forEach(([x,y,l])=>{const m=el('g',{class:'comp mvv',id:'mvv_'+l,tabindex:0,role:'button','aria-pressed':'false','aria-label':l+' manual valve, click to open or close'});m.appendChild(el('rect',{x:x-14,y:y-24,width:28,height:38,fill:'transparent'}));m.appendChild(el('polygon',{class:'sym',points:`${x-10},${y-9} ${x+10},${y+9} ${x+10},${y-9} ${x-10},${y+9}`}));m.appendChild(el('path',{d:`M${x},${y} V${y-17} M${x-6},${y-17} H${x+6}`,fill:'none',stroke:'var(--muted)','stroke-width':1.6}));
+  if(l==='MV1'){m.appendChild(el('text',{x:x+14,y:y-1,class:'pin'},'MV1'));m.appendChild(el('text',{x:x+14,y:y+11,class:'t-m','font-size':10},'manual · click'))}else{m.appendChild(el('text',{x:x-16,y:y+4,'text-anchor':'end',class:'pin'},l+' · manual · click'))}
+  const k=l.toLowerCase();m.onclick=()=>mvToggle(k);m.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();mvToggle(k)}};
+  svg.appendChild(m)});
+svg.appendChild(el('text',{x:612,y:660,class:'t-m','font-size':11},'DRAIN LINE ▼'));
+svg.appendChild(el('text',{x:722,y:128,class:'t-m','font-size':10},'thermoblock drain'));
+svg.appendChild(el('text',{x:600,y:10,class:'t-m','font-size':10},'return line'));
+// valves and pumps
+COMPS.forEach(([id,type,x,y,lab,pin,dx,dy])=>{const c=g(id);
+  if(type==='valve')c.appendChild(el('polygon',{class:'sym',points:`${x-10},${y-9} ${x+10},${y+9} ${x+10},${y-9} ${x-10},${y+9}`}));
+  else{c.appendChild(el('circle',{class:'sym',cx:x,cy:y,r:16}));c.appendChild(el('polygon',{class:'sym',points:`${x-5},${y-7} ${x+8},${y} ${x-5},${y+7}`,style:'stroke-width:1'}))}
+  if(dy<-8)c.appendChild(el('text',{x:x,y:y+dy,'text-anchor':'middle',class:'pin'},lab+' · '+pin));else if(type==='valve'){c.appendChild(el('text',{x:x+14,y:y-1,class:'pin'},lab));c.appendChild(el('text',{x:x+14,y:y+11,class:'pin'},pin))}else c.appendChild(el('text',{x:x-22,y:y+dy,'text-anchor':'end',class:'pin'},lab+' · '+pin));
+});
+// V6/V7 pipe aliases for flush mode
+['v6','v7'].forEach(k=>{});
+
+function applyMV(){const L=id=>svg.querySelector('#p_'+id),isOn=id=>L(id)&&L(id).classList.contains('on');
+  if(isOn('ovf')||isOn('v7')||MVS.mv1)L('ovfb').classList.add('on');
+  if(isOn('v6')||MVS.mv3)L('v6b').classList.add('on');
+[['mv1',['p_mv1','p_tbd']],['mv2',['p_dpump']],['mv3',['p_mv3']]].forEach(([k,ids])=>{ids.forEach(i=>{const p=svg.querySelector('#'+i);if(p&&MVS[k])p.classList.add('on')})});
+  [['MV1','mv1'],['MV2','mv2'],['MV3','mv3']].forEach(([l,k])=>{const m=svg.querySelector('#mvv_'+l);m.classList.toggle('mvopen',MVS[k]);m.setAttribute('aria-pressed',MVS[k])});
+  const b=document.getElementById('bMv');if(b)b.setAttribute('aria-pressed',MVS.mv2)}
+let mvT=null;
+function mvTick(){if(simT||fillT)return;
+  if(MVS.mv1){ML.h=Math.max(0,ML.h-.012);ML.d=Math.min(1,ML.d+.015)}
+  if(MVS.mv3){ML.c=Math.max(0,ML.c-.012);ML.d=Math.min(1,ML.d+.015)}
+  if(MVS.mv2)ML.d=Math.max(0,ML.d-.02);
+  setLv(ML.c,1,ML.h);setDW(ML.d)}
+function mvToggle(k){MVS[k]=!MVS[k];
+  if(!simT){svg.querySelectorAll('.pipe').forEach(p=>{if(p.id==='p_mv1'||p.id==='p_tbd'||p.id==='p_dpump'||p.id==='p_mv3'||p.id==='p_v6b'||p.id==='p_ovfb')p.classList.remove('on')})}
+  applyMV();
+  if((MVS.mv1||MVS.mv2||MVS.mv3)&&!mvT)mvT=setInterval(mvTick,100);
+  if(!MVS.mv1&&!MVS.mv2&&!MVS.mv3&&mvT){clearInterval(mvT);mvT=null}}
+const pinGrid=document.getElementById('pinGrid'),steps=document.getElementById('mSteps'),mt=document.getElementById('mTitle');
+const mb=document.getElementById('modes');
+function setMode(k){stopSim();curMode=k;const m=MODES[k];
+  svg.querySelectorAll('.comp,.pipe').forEach(e=>e.classList.remove('on'));
+  const set=new Set(m.on);
+  set.forEach(id=>{const a=svg.getElementById?svg.getElementById(id):svg.querySelector('#'+id);if(a)a.classList.add('on');const p=svg.querySelector('#p_'+id);if(p)p.classList.add('on')});
+  if(k==='flush'){['p_v6','p_v7'].forEach(i=>svg.querySelector('#'+i).classList.add('on'))}
+  mt.textContent=m.n;steps.innerHTML='';m.steps.forEach(s=>{const li=document.createElement('li');li.textContent=s;steps.appendChild(li)});
+  pinGrid.innerHTML='';ALLOUT.forEach(p=>{const on=m.hi.includes(p);const d=document.createElement('div');d.className='pin'+(on?' hi':'');d.innerHTML='<span></span><b></b>';d.firstChild.textContent=p+' '+NAME[p];d.lastChild.textContent=on?'HIGH':'low';pinGrid.appendChild(d)});
+  mb.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+  [0,1,2].forEach(i=>{$('d'+i).value=m.on.includes('cup'+(i+1))?80:300;cupApply(i)});
+  if(!MVS.mv1)ML.h=1;if(!MVS.mv3)ML.c=1;
+  if(k==='fill')startFill();else{setLv(ML.c,1,ML.h);setDW(ML.d)}
+  applyMV();CL.t=0;CL.unl=(k==='hot');CL.seen=(k==='hot');CL.need=false;CL.held=false}
+let fillT=null;
+function stopFill(){if(fillT){clearInterval(fillT);fillT=null}}
+function startFill(){stopFill();let c=.05,a=.05,h=.05,hold=0;ML.d=Math.min(ML.d,.2);
+  fillT=setInterval(()=>{let ids,hi=['PC4'];
+    if(c<1){c+=.02;ids=['v1','in','inlet']}
+    else if(a<1){a+=.04;ids=['v1','in','inlet']}
+    else if(h<1){h+=.04;ids=['v1','in','inlet','chk','fs1','ovf']}
+    else{ids=['fs1'];hi=[];hold++;if(hold<8)ids.push('ovf');if(hold>20){c=a=h=.05;hold=0;ML.d=.2}}
+    if(ids.includes('ovf'))ML.d=Math.min(1,ML.d+.03);
+    setLv(c,a>=1?.94:a,h);setDW(ML.d);paint(ids,hi)},100)}
+/* ---------- live simulation ---------- */
+const simPanel=document.getElementById('simPanel');
+let simT=null;
+const S0=()=>({lvl:60,drain:10,temp:14,comp:false,fan:false,offT:99,runon:0,tch:0,unl:false,seen:false,unT:0,hotReady:false,preT:0,age:0,hotUse:0,h5:50,full:false,mv:false,v1:false,preheat:false,flush:false,blink:0});
+let S=S0();
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function cupApply(i){const d=+$('d'+i).value;$('d'+i+'v').textContent=d+' mm';$('cup'+i).checked=d<=150;
+  const g=svg.querySelector('#cup'+(i+1));g.setAttribute('transform','translate(0,'+((d-40)/260*42).toFixed(1)+')')}
+function resetCups(){[0,1,2].forEach(i=>{$('d'+i).value=300;cupApply(i)})}
+[0,1,2].forEach(i=>$('d'+i).oninput=()=>cupApply(i));
+resetCups();
+function paint(ids,hi){
+  svg.querySelectorAll('.comp,.pipe').forEach(e=>e.classList.remove('on'));
+  ids.forEach(id=>{const a=svg.querySelector('#'+id);if(a&&a.classList.contains('comp'))a.classList.add('on');const p=svg.querySelector('#p_'+id);if(p)p.classList.add('on')});
+  pinGrid.innerHTML='';ALLOUT.forEach(p=>{const on=hi.includes(p);const d=document.createElement('div');d.className='pin'+(on?' hi':'');d.innerHTML='<span></span><b></b>';d.firstChild.textContent=p+' '+NAME[p];d.lastChild.textContent=on?'HIGH':'low';pinGrid.appendChild(d)});applyMV()}
+function stopSim(){stopFill();if(simT){clearInterval(simT);simT=null}simPanel.hidden=true}
+function startSim(){resetCups();curMode='sim';
+  mb.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==='sim'));
+  mt.textContent='Live simulation';steps.innerHTML='';
+  ['V1 opens when the tank is low. The 40 L and 20 L sections fill first, then the 5 L tank fills through the non-return valve, then V1 closes.','A cup at ToF1/2/3 opens that outlet. Water level under 5 % blocks all dispensing and the heater (dry-run protection).','Hot loop (K4, SSR1, P_HOT, V5) runs by itself at power-on and after hot dispensing. A hot cup waits until it finishes, then V4 opens. Cold tank temperature at or above 10 °C starts K1 then K3. At or below 6 °C K1 stops; the fan runs on.','Drain tank full (FS2) blocks all dispensing and blinks LD4 until you open the drain manual valve. A broken NTC stops cooling and blinks LD4.'].forEach(s=>{const li=document.createElement('li');li.textContent=s;steps.appendChild(li)});
+  simPanel.hidden=false;if(!simT)simT=setInterval(simStep,500);simStep()}
+function simStep(){
+  const cup=[0,1,2].map(i=>$('cup'+i).checked);
+  const fault=$('ntcF').checked;
+  if(S.v1){if(S.lvl>=95&&S.h5>=100)S.v1=false}else if(S.lvl<=85||S.h5<=70)S.v1=true;
+  const dry=S.lvl<5;
+  if(S.drain>=80)S.full=true;if(S.drain<=20)S.full=false;
+  const blk=dry||S.full;
+  const cold=cup[0]&&!blk,amb=cup[1]&&!blk,hotWant=cup[2]&&!blk&&S.h5>=5&&CL.unl,hot=hotWant&&S.hotReady;
+  if(S.v1)S.lvl+=6;
+  const toHot=S.v1&&S.lvl>=95&&S.h5<100;
+  if(toHot)S.h5+=3;
+  if(cold)S.lvl-=2;if(amb)S.lvl-=2;if(hot)S.h5-=1.5;
+  S.h5=clamp(S.h5,0,100);
+  const pre=(S.preheat||!S.hotReady)&&!dry&&!hot,fl=S.flush&&!S.full;
+  if(pre){S.preT++;if(S.preT>=10){S.hotReady=true;S.preT=0;S.age=0}}else if(S.hotReady&&!hot){S.age++;if(S.age>=100)S.hotReady=false}
+  if(hot){S.hotUse++;if(S.hotUse>=8){S.hotReady=false;S.hotUse=0}}
+  if(fl)S.lvl-=2;
+  S.lvl=clamp(S.lvl,0,100);
+  const ovfOn=S.v1&&S.lvl>=95;
+  if(ovfOn){S.lvl=Math.min(S.lvl,96);S.drain+=1.5}
+  if(cold||amb||hot)S.drain+=0.4;
+  if(MVS.mv2)S.drain-=4;
+  if(MVS.mv1){S.drain+=3;S.h5=clamp(S.h5-2,0,100)}
+  if(MVS.mv3){S.drain+=3;S.lvl=clamp(S.lvl-2,0,100)}
+  if(fl)S.drain+=2;
+  S.drain=clamp(S.drain,0,100);
+  S.offT++;
+  if(!S.comp){if(!fault&&S.temp>=10&&S.offT>=8){S.comp=true}}
+  else if(fault||S.temp<=6){S.comp=false;S.offT=0}
+  S.fan=S.comp;
+  S.temp=clamp(S.temp+(S.comp?-0.35:0.06)+(cold?0.3:0),0,40);
+  const htr=hot||pre, pump=hot||pre;S.heat=htr;
+  const hi=[];const on=['ntc','tof1','tof2','tof3'].filter(x=>x==='ntc'||cup[+x.slice(3)-1]);
+  if(S.v1){hi.push('PC4');on.push('v1','in','inlet')}
+  if(toHot)on.push('chk');
+  setLv(S.lvl/66.7,(S.lvl-66.7)/33.3,S.h5/100);setDW(S.drain/100);
+  if(cold){hi.push('PC5');on.push('v2','cold','cold2','cup1')}
+  if(amb){hi.push('PC6');on.push('v3','amb','amb2','cup2')}
+  if(hot){hi.push('PC7');on.push('v4','hout','hout2','cup3')}
+  if(pre){hi.push('PC8');on.push('v5','ret')}
+  if(fl){hi.push('PC9','PC10');on.push('v6','v7')}
+  if(pump){hi.push('PC11');on.push('php','hfeed')}
+  if(htr){hi.push('PB12','PB13');on.push('htr')}
+  if(cold||amb||hot)S.dripT=2;else if((S.dripT|0)>0){S.dripT--;on.push('tray')}
+  if(S.comp){hi.push('PB6');on.push('comp','rA','rB','rC','evap')}
+  if(S.fan){on.push('fan')}
+  if(S.lvl>=95)on.push('fs1');
+  if(ovfOn)on.push('ovf');
+  if(CL.t>0||CL.unl)on.push('touch');
+  if(S.drain>=80)on.push('fs2');
+  paint(on,hi);
+  const adc=fault?4095:Math.round(4095*ntcR(S.temp)/(ntcR(S.temp)+10));
+  S.blink^=1;
+  const rows=[['Level 40+20 L',Math.round(S.lvl)+' %'],['5 L hot tank',Math.round(S.h5)+' %'],['FS1 (top)',S.lvl>=95?'FULL':'not full'],['Drain tank',Math.round(S.drain)+' %'],['FS2',S.drain>=80?'FULL':'low'],['Cold temp',S.temp.toFixed(1)+' °C'],['Hot water',S.hotReady?'READY':(dry?'no water':(hotWant?'cup waiting, heating ':'heating ')+S.preT+'/10')],['ADC PA0',adc+(fault?' (fault)':'')],['Cold outlet',!cup[0]?'no cup':dry?'BLOCKED: tank empty':S.full?'BLOCKED: drain tank full':'FLOWING'],['Ambient outlet',!cup[1]?'no cup':dry?'BLOCKED: tank empty':S.full?'BLOCKED: drain tank full':'FLOWING'],['Hot outlet',!cup[2]?'no cup':dry?'BLOCKED: tank empty':S.full?'BLOCKED: drain tank full':S.h5<5?'BLOCKED: 5 L tank empty':!CL.unl?'BLOCKED: child lock, hold spring 10 s':!S.hotReady?'waiting for heat':'FLOWING'],['ToF1/2/3 distance',[0,1,2].map(i=>$('d'+i).value).join(' / ')+' mm'],['Child lock',CL.unl?'UNLOCKED':(CL.t?'holding '+(CL.t/10).toFixed(1)+' / 10 s':'LOCKED')],['Compressor',S.comp?'ON':(S.offT<8?'off, waiting '+(8-S.offT)+' ticks':'off')],['Dispensing',dry?'BLOCKED (dry)':S.full?'BLOCKED (drain full)':'ok'],['LD4 (PA5)',(fault||S.full)?(S.blink?'● blink':'○ blink'):'off']];
+  $('rd').innerHTML='';rows.forEach(([a,b])=>{const x=document.createElement('b');x.textContent=a;const y=document.createElement('span');y.textContent=b;if(/fault|BLOCKED|blink/.test(b))y.className='fault';$('rd').append(x,y)});
+}
+function ntcR(t){return 10*Math.exp(3977*(1/(t+273.15)-1/298.15))}
+$('lvlIn').oninput=e=>{S.lvl=+e.target.value};
+$('tmpIn').oninput=e=>{S.temp=+e.target.value;$('tmpDemo').value=S.temp};
+$('tmpDemo').oninput=e=>{S.temp=+e.target.value;$('tmpIn').value=S.temp};
+['bPre','bFl'].forEach(id=>{$(id).onclick=()=>{const k=id==='bPre'?'preheat':'flush';S[k]=!S[k];$(id).setAttribute('aria-pressed',S[k])}});
+$('bMv').onclick=()=>mvToggle('mv2');
+$('bRst').onclick=()=>{S=S0();CL.t=0;CL.unl=false;CL.seen=false;CL.need=false;CL.held=false;MVS.mv1=MVS.mv2=MVS.mv3=false;if(mvT){clearInterval(mvT);mvT=null}ML.h=1;ML.c=1;$('lvlIn').value=60;$('tmpIn').value=14;['ntcF','touch'].forEach(i=>$(i).checked=false);resetCups();['bPre','bFl','bMv'].forEach(i=>$(i).setAttribute('aria-pressed','false'));simStep()};
+
+/* ---------- NTC graphics ---------- */
+const NTG={};
+{NTG.tint=el('rect',{x:600,y:45,width:120,height:78,rx:4,fill:'var(--hot)',opacity:0,'pointer-events':'none'});svg.appendChild(NTG.tint);
+ NTG.halo=el('circle',{cx:434,cy:470,r:16,fill:'none','stroke-width':3,'pointer-events':'none'});svg.appendChild(NTG.halo);
+ NTG.thHalo=el('rect',{x:604,y:102,width:30,height:18,rx:5,fill:'none','stroke-width':2.5,'pointer-events':'none'});svg.appendChild(NTG.thHalo);
+ const mkTip=(id,x,y,w,h)=>{const g=el('g',{id,style:'display:none','pointer-events':'none'});g.appendChild(el('rect',{x,y,width:w,height:h,rx:5,fill:'var(--panel)',stroke:'var(--ink)','stroke-width':1.4}));
+  const t=[0,1,2].map(i=>{const e=el('text',{x:x+10,y:y+18+i*16,'font-size':10.5,'font-weight':i===2?600:400},'');g.appendChild(e);return e});svg.appendChild(g);return {g,t}};
+ NTG.tipC=mkTip('tipC',248,390,214,62);NTG.tipH=mkTip('tipH',596,128,204,62);
+ const mkHit=(x,y,w,h,tip,label)=>{const g=el('g',{class:'ntcHit',tabindex:0,role:'img','aria-label':label});g.appendChild(el('rect',{x,y,width:w,height:h,fill:'transparent'}));
+  const sh=()=>{tip.g.style.display='block'},hd=()=>{tip.g.style.display='none'};
+  g.addEventListener('pointerenter',sh);g.addEventListener('pointerleave',hd);g.addEventListener('focus',sh);g.addEventListener('blur',hd);svg.appendChild(g)};
+ mkHit(404,452,56,34,NTG.tipC,'Cold tank NTC, hover for state');mkHit(600,98,60,24,NTG.tipH,'Thermoblock built-in NTC, hover for state')}
+function ntcPaint(){
+  const fault=$('ntcF').checked;
+  let t=simT?S.temp:+$('tmpDemo').value;
+  if(simT)$('tmpDemo').value=Math.round(t*2)/2;
+  $('tdV').textContent=t.toFixed(1)+' °C';
+  const R=ntcR(t),adc=fault?4095:Math.round(4095*R/(R+10));
+  let st,col,bl=false;
+  if(fault){st='FAULT · ADC 4095 · cooling stopped';col='var(--hot)';bl=true}
+  else if(t>=10){st='WARM ≥10 °C · compressor ON';col='var(--warn)';bl=true}
+  else if(t<=6){st='COLD ≤6 °C · compressor OFF';col='var(--cold)'}
+  else{st='OK 6–10 °C · holding';col='var(--amb)'}
+  const hue=t<=10?215-2*t:195-160*(t-10)/30;
+  WL.c.setAttribute('fill','hsl('+hue.toFixed(0)+' 75% 50%)');
+  NTG.halo.setAttribute('stroke',col);NTG.halo.classList.toggle('blink',bl);
+  const c=NTG.tipC.t;c[0].textContent='NTC1 · cold tank · PA0';c[1].textContent=t.toFixed(1)+' °C · '+R.toFixed(1)+' kΩ · ADC '+adc;
+  c[2].textContent=st;c[2].style.fill=col;c[2].classList.toggle('blink',true);
+  const heating=simT?!!S.heat:(curMode==='hot'||curMode==='prime'),ready=simT&&S.hotReady&&!heating;
+  const hs=heating?'HEATING · K4 + SSR1 on':ready?'HOT · ready to dispense':'COLD · not heating',hc=heating||ready?'var(--hot)':'var(--muted)';
+  NTG.tint.setAttribute('opacity',heating?.42:ready?.32:0);NTG.tint.classList.toggle('blink',heating);
+  NTG.thHalo.setAttribute('stroke',hc);NTG.thHalo.classList.toggle('blink',heating);
+  const h=NTG.tipH.t;h[0].textContent='Thermoblock NTC · built in';h[1].textContent='own thermostat, not read by the MCU';h[2].textContent=hs;h[2].style.fill=hc;h[2].classList.add('blink')}
+setInterval(ntcPaint,200);
+/* ---------- relay section ---------- */
+const RS={pb6:false,pb12:false,pb13:false};let rTimers=[];
+function rlyPaint(){const g=id=>document.getElementById(id),on=(id,v)=>g(id).classList.toggle('on',v);
+  let a=RS.pb6,b=RS.pb12,c=RS.pb13,live=false;
+  if(simT){a=!!S.comp;b=c=!!S.heat;live=true}
+  const heat=b&&c,col=v=>v?'var(--on)':'var(--muted)';
+  [['6',a],['12',b],['13',c]].forEach(([n,v])=>{g('pbV'+n).textContent=v?'HIGH':'LOW';g('pbV'+n).style.fill=v?'var(--on)':'';g('pin'+n).querySelector('rect').style.stroke=v?'var(--on)':''});
+  [['mfA',a],['mfB',b],['mfC',c]].forEach(([i,v])=>{g(i).textContent=v?'gate HIGH · ON':'gate LOW · off';g(i).style.fill=v?'var(--on)':''});
+  ['wA1','wA2','oA','oA1','oA2'].forEach(i=>on(i,a));['wB1','wB2','oB'].forEach(i=>on(i,b));['wC1','wC2'].forEach(i=>on(i,c));on('oB2',heat);
+  [['coilA','cA','rA',a],['coilB','cB','rB',b]].forEach(([k,t,f,v])=>{g(k).setAttribute('stroke',col(v));g(t).textContent=v?'coil ON':'coil OFF';g(t).style.fill=v?'var(--on)':'';g(f).style.stroke=v?'var(--on)':'';g(f).style.strokeWidth=v?2:''});
+  g('bladeA').setAttribute('x2',a?465:455);g('bladeA').setAttribute('y2',a?92:68);
+  g('bladeB').setAttribute('x2',b?465:455);g('bladeB').setAttribute('y2',b?242:218);
+  g('bladeS').setAttribute('x2',c?655:645);g('bladeS').setAttribute('y2',c?254:238);
+  g('ledS').setAttribute('fill',c?'var(--on)':'var(--soft)');g('rS').style.stroke=c?'var(--on)':'';
+  g('compI').classList.toggle('vib',a);g('fanI').classList.toggle('spin',a);
+  g('tComp').textContent=a?'RUNNING':'stopped';g('tFan').textContent=a?'RUNNING · with K1':'stopped · no GPIO';
+  g('thR').setAttribute('opacity',heat?.4:0);g('thR').classList.toggle('blink',heat);g('zigT').setAttribute('stroke',heat?'var(--hot)':'var(--muted)');g('tTh').textContent=heat?'HEATING · 1.5 kW':'off · 1.5 kW';
+  document.querySelectorAll('#rlyBtns [data-r]').forEach(bt=>bt.setAttribute('aria-pressed',{pb6:a,pb12:b,pb13:c}[bt.dataset.r]));
+  const L=[];
+  L.push(a?'<b>K1:</b> PB6 HIGH → MOSFET turns on → K1 coil energised → contact closes → compressor and condenser fan run together.':'<b>K1:</b> PB6 LOW → MOSFET off → coil off → contact open → compressor and fan stopped.');
+  L.push(heat?'<b>Heater:</b> K4 contact closed AND SSR1 on → 1.5 kW flows to the thermoblock. HEATING.':b?'<b>Heater:</b> K4 closed but SSR1 off → no heat. The safety path is ready.':c?'<b>Heater:</b> SSR1 on but K4 open → NO heat. K4 is the safety cut-off and blocks it.':'<b>Heater:</b> K4 open and SSR1 off → no heat.');
+  if(live)L.push('<i>Following the live simulation. Stop it to use the buttons.</i>');
+  g('rlyTxt').innerHTML=L.map(x=>'<p style="margin:2px 0">'+x+'</p>').join('')}
+function rClear(){rTimers.forEach(clearTimeout);rTimers=[]}
+document.querySelectorAll('#rlyBtns [data-r]').forEach(bt=>bt.onclick=()=>{rClear();RS[bt.dataset.r]=!RS[bt.dataset.r];rlyPaint()});
+[['pin6','pb6'],['pin12','pb12'],['pin13','pb13']].forEach(([i,k])=>{const e=document.getElementById(i);e.onclick=()=>{rClear();RS[k]=!RS[k];rlyPaint()};e.onkeydown=ev=>{if(ev.key===' '||ev.key==='Enter'){ev.preventDefault();e.onclick()}}});
+document.getElementById('rOff').onclick=()=>{rClear();RS.pb6=RS.pb12=RS.pb13=false;rlyPaint()};
+document.getElementById('rSeq').onclick=()=>{rClear();RS.pb12=RS.pb13=false;rlyPaint();
+  const t=(ms,f)=>rTimers.push(setTimeout(()=>{f();rlyPaint()},ms));
+  t(400,()=>RS.pb12=true);t(1400,()=>RS.pb13=true);t(5400,()=>RS.pb13=false);t(6400,()=>RS.pb12=false)};
+setInterval(rlyPaint,200);rlyPaint();
+/* ---------- child lock (touch spring) ---------- */
+const CL={t:0,unl:false,seen:false,unT:0,need:false,held:false};
+{const tc=svg.querySelector('#touch');
+ const dn=e=>{CL.held=true;if(e.pointerId!=null&&tc.setPointerCapture)tc.setPointerCapture(e.pointerId);e.preventDefault()};
+ const up=()=>{CL.held=false};
+ tc.addEventListener('pointerdown',dn);tc.addEventListener('pointerup',up);tc.addEventListener('pointercancel',up);
+ tc.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){CL.held=true;e.preventDefault()}});
+ tc.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')CL.held=false})}
+function clTick(){
+  const held=CL.held||$('touch').checked,cup=+$('d2').value<=150;
+  if(!held)CL.need=false;
+  if(!CL.unl){if(held&&!CL.need){CL.t=Math.min(100,CL.t+1);if(CL.t>=100){CL.unl=true;CL.seen=false;CL.unT=0}}else if(!held)CL.t=0}
+  else{if(cup)CL.seen=true;else if(CL.seen){CL.unl=false;CL.seen=false;CL.t=0;CL.need=true}else{CL.unT++;if(CL.unT>=100){CL.unl=false;CL.t=0;CL.need=true}}}
+  const q=id=>svg.querySelector(id);
+  q('#spr').style.transform=held?'scaleY(.55)':'scaleY(1)';
+  let txt,bar=0,col='var(--cold)';
+  if(CL.unl){const left=Math.ceil((100-CL.unT)/10);
+    txt=CL.seen&&cup?'UNLOCKED · cup detected, water flows':'UNLOCKED · put a cup'+(CL.seen?'':' ('+left+' s)');bar=CL.seen?150:150*(100-CL.unT)/100;col='var(--on)'}
+  else if(CL.need&&held){txt='LOCKED · release, then hold again'}
+  else if(CL.t>0){txt='holding '+(CL.t/10).toFixed(1)+' / 10 s';bar=150*CL.t/100}
+  else txt='LOCKED · hold 10 s';
+  q('#lockTxt').textContent=txt;q('#lockBar').setAttribute('width',bar);q('#lockBar').setAttribute('fill',col);
+  const c=CL.unl?'var(--on)':'var(--muted)';
+  q('#lockBody').setAttribute('fill',c);q('#lockSh').setAttribute('stroke',c);
+  q('#lockSh').setAttribute('d',CL.unl?'M150,640 V630 a6,6 0 0 1 12,0 V634':'M150,640 V633 a6,6 0 0 1 12,0 V640');
+  const flow=!simT&&!fillT&&CL.unl&&cup;
+  ['#v4','#cup3','#tof3','#p_hout','#p_hout2'].forEach(id=>{const e=q(id);if(e)e.classList.toggle('demo',flow)})}
+setInterval(clTick,100);clTick();
+/* ---------- wiring checker ---------- */
+const WIRE=[['NTC_COLD','Cold tank NTC','PA0'],['FS1','Float, 20 L top','PB3'],['FS2','Float, drain tank','PB4'],['DSP1_INT','ToF1 INT','PB0'],['DSP2_INT','ToF2 INT','PB1'],['DSP3_INT','ToF3 INT','PB2'],['TOUCH_LOCK','Touch spring module','PB5'],['I2C1_SCL','ToF SCL','PB8'],['I2C1_SDA','ToF SDA','PB9'],['DSP1_XSHUT','ToF1 XSHUT','PC0'],['DSP2_XSHUT','ToF2 XSHUT','PC1'],['DSP3_XSHUT','ToF3 XSHUT','PC2'],['V1_INLET','Inlet valve','PC4'],['V2_COLD','Cold outlet valve','PC5'],['V3_AMB','Ambient outlet valve','PC6'],['V4_HOT','Hot outlet valve','PC7'],['V5_TB_RET','Thermoblock return valve','PC8'],['V6_COLD_DRN','Cold tank drain valve','PC9'],['V7_TANK_DRN','Thermoblock-side drain valve','PC10'],['PUMP_HOT','Hot feed pump','PC11'],['K1_COMP','Compressor relay','PB6'],['K4_HTR','Heater relay','PB12'],['SSR_HTR','Heater SSR1','PB13']];
+const RESERVED={PA2:'ST-LINK serial',PA3:'ST-LINK serial',PA13:'SWD',PA14:'SWD',PC13:'user button',PC14:'32 kHz crystal',PC15:'32 kHz crystal',PA5:'LD4 LED'};
+const wb=$('wBody');
+WIRE.forEach(([s,p,pin],i)=>{const tr=document.createElement('tr');
+  [s,p].forEach((v,j)=>{const td=document.createElement('td');td.textContent=v;if(j===0)td.className='m';tr.appendChild(td)});
+  const td=document.createElement('td');const inp=document.createElement('input');inp.id='w'+i;inp.placeholder=pin;inp.setAttribute('aria-label','Pin for '+s);inp.autocomplete='off';td.appendChild(inp);tr.appendChild(td);
+  const r=document.createElement('td');r.id='wr'+i;r.textContent='—';tr.appendChild(r);wb.appendChild(tr);inp.oninput=checkWires});
+function checkWires(){
+  const vals=WIRE.map((_,i)=>$('w'+i).value.trim().toUpperCase().replace(/\s/g,''));
+  const cnt={};vals.forEach(v=>{if(v)cnt[v]=(cnt[v]||0)+1});
+  let ok=0,bad=0;
+  WIRE.forEach((w,i)=>{const v=vals[i],c=$('wr'+i);c.className='';
+    if(!v){c.textContent='—';return}
+    if(v===w[2]){c.textContent='✓ correct';c.className='v-ok';ok++}
+    else{bad++;c.className='v-bad';let t='✗ move wire to '+w[2];if(cnt[v]>1)t+=' · '+v+' used twice';if(RESERVED[v])t+=' · '+v+' is reserved ('+RESERVED[v]+')';c.textContent=t}});
+  $('wSum').textContent=ok+' correct · '+bad+' to fix · '+(WIRE.length-ok-bad)+' not entered'}
+const HW=['Every MOSFET gate has a 10 kΩ pull-down to GND (loads stay off at reset).','Every valve, pump and relay coil has a flyback diode, cathode to +12 V.','12 V supply GND, Nucleo GND and all sensor GNDs are joined.','SDA and SCL each have a 4.7 kΩ pull-up to 3.3 V.','Each XSHUT and INT line has a 10 kΩ pull-up.','NTC: 3.3 V → 10 kΩ → PA0 node → NTC → GND, with 1 kΩ + 100 nF at PA0.','Float switches go between the pin and GND (internal pull-up is enabled).','VL53L0X boards run from the voltage the board supports; I/O is set to 2.8 V mode at start-up.','K4 and SSR1 are both in the heater path (heater heats only when both are on).','No 230 V wire touches the Nucleo or any 3.3 V / 12 V wiring.'];
+const hc=$('hwChk');HW.forEach((t,i)=>{const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.id='hw'+i;c.onchange=()=>{$('hwSum').textContent=HW.filter((_,j)=>$('hw'+j).checked).length+' of '+HW.length+' confirmed'};l.append(c,document.createTextNode(t));hc.appendChild(l)});
+const hs=document.createElement('span');hs.id='hwSum';hs.className='m';hs.textContent='0 of '+HW.length+' confirmed';hc.appendChild(hs);
+checkWires();
+
+Object.keys(MODES).forEach(k=>{const b=document.createElement('button');b.type='button';b.dataset.k=k;b.textContent=MODES[k].n;b.onclick=()=>setMode(k);mb.appendChild(b)});
+{const b=document.createElement('button');b.type='button';b.dataset.k='sim';b.textContent='▶ Live simulation';b.onclick=startSim;mb.appendChild(b)}
+setMode('hot');
+</script>
